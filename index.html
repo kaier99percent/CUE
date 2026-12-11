@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Script Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef0f3; --paper:#ffffff; --text:#16181d; --muted:#6b7280; --faint:#9aa1ad;
+  --border:#d8dde4; --hover:#f1f3f6;
+  --accent:#2563eb;
+  --mono:'IBM Plex Mono', 'Courier New', monospace;
+  --ui:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --paper-font:'Inter', system-ui, sans-serif;
+  --paper-size:14px;
+  --paper-lh:1.6;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);font-size:14px;
+  display:flex;flex-direction:column;height:100%}
+button,input,select,textarea{font-family:inherit;color:inherit;font-size:inherit}
+button{cursor:pointer}
+::selection{background:#c7d9ff;color:#16181d}
+
+#errorBanner{display:none;background:#fee2e2;color:#991b1b;padding:8px 16px;
+  font-family:var(--mono);font-size:12px;border-bottom:1px solid #fca5a5;
+  z-index:1000;white-space:pre-wrap}
+
+.topbar{height:54px;min-height:54px;flex:none;background:var(--paper);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;
+  gap:12px;padding:0 14px;z-index:30}
+.brand{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em;
+  color:var(--muted);flex:none}
+.brand span{color:var(--accent)}
+.title-input{border:1px solid transparent;background:transparent;font-size:14px;
+  font-weight:600;padding:6px 10px;border-radius:6px;outline:none;
+  min-width:100px;max-width:240px;width:100%}
+.title-input:hover{background:var(--hover)}
+.title-input:focus{background:var(--hover);border-color:var(--border)}
+
+.modes{display:flex;gap:2px;padding:3px;background:var(--hover);border-radius:8px;
+  margin-left:auto;margin-right:auto;overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+.modes::-webkit-scrollbar{display:none}
+.modes button{border:0;background:transparent;font-size:12.5px;font-weight:600;
+  padding:6px 12px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.modes button:hover{color:var(--text)}
+.modes button.active{background:var(--paper);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+.actions{display:flex;gap:6px;flex:none}
+.btn{border:1px solid var(--border);background:var(--paper);padding:6px 12px;
+  border-radius:7px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.btn:hover{background:var(--hover);color:var(--text)}
+.btn.on{background:#e8efff;border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--text);color:var(--paper);border-color:var(--text)}
+.btn.primary:hover{opacity:.85}
+
+.main{flex:1;display:flex;min-height:0;overflow:hidden;position:relative}
+.canvas{flex:1;position:relative;min-width:0;overflow:hidden}
+.sidebar{width:300px;flex:none;background:var(--paper);
+  border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sidebar[hidden]{display:none}
+
+.statusbar{height:30px;min-height:30px;flex:none;background:var(--paper);
+  border-top:1px solid var(--border);display:flex;align-items:center;gap:16px;
+  padding:0 14px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.statusbar .spacer{flex:1}
+.statusbar b{color:var(--text);font-weight:600}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#16a34a;
+  margin-right:5px;vertical-align:middle}
+
+
+.goal-bar{flex:none;width:80px;height:4px;background:var(--hover);border-radius:2px;
+  overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+.goal-fill{height:100%;background:var(--accent);width:0;transition:width .2s}
+.goal-fill.done{background:#16a34a}
+
+.view{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.view[hidden]{display:none !important}
+
+.toolbar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--border);min-height:46px}
+.toolbar .sep{width:1px;height:20px;background:var(--border);margin:0 4px;flex:none}
+.tool{border:1px solid var(--border);background:var(--paper);padding:4px 10px;
+  border-radius:6px;font-size:12px;font-weight:500;min-height:28px}
+.tool:hover{background:var(--hover)}
+.tool.mini{padding:3px 8px;font-size:11.5px;min-height:26px}
+.tool.strong{font-weight:700}
+.tool.on{background:#e8efff;border-color:var(--accent);color:var(--accent)}
+
+.field{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:500}
+.field select{border:1px solid var(--border);background:var(--paper);border-radius:5px;
+  padding:3px 5px;font-size:11.5px;outline:none;max-width:120px}
+
+.tag-btn{border:1px solid var(--border);background:var(--paper);
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.04em;
+  padding:4px 9px;border-radius:5px;min-height:26px;white-space:nowrap}
+.tag-btn:hover{background:var(--hover)}
+.tag-btn[data-tag="VO"]{color:#2563eb}
+.tag-btn[data-tag="CAM"]{color:#059669}
+.tag-btn[data-tag="PHOTO"]{color:#7c3aed}
+.tag-btn[data-tag="SCREEN"]{color:#0891b2}
+.tag-btn[data-tag="ACTED"]{color:#d97706}
+.tag-btn[data-tag="ANIM"]{color:#9333ea}
+.tag-btn[data-tag="B-ROLL"]{color:#0d9488}
+.tag-btn[data-tag="SFX"]{color:#db2777}
+.tag-btn[data-tag="TEXT"]{color:#475569}
+.tag-btn[data-tag="CUT"]{color:#64748b}
+.tag-btn[data-tag="NOTE"]{color:#ca8a04}
+.tag-btn[data-tag="HEAD"]{color:#111827}
+.tag-btn[data-tag="SLUG"]{color:#dc2626;border-color:#fca5a5}
+.tag-btn[data-tag="ANCHOR"]{color:#0891b2}
+.tag-btn[data-tag="REPORTER"]{color:#9333ea}
+.tag-btn[data-tag="SOT"]{color:#d97706}
+.tag-btn[data-tag="LIVE"]{color:#ef4444;font-weight:700}
+.tag-btn[data-tag="OTS"]{color:#7c3aed}
+.tag-btn[data-tag="NAT"]{color:#64748b}
+.tag-btn[data-tag="SUPER"]{color:#0891b2}
+.tag-btn[data-tag="CG"]{color:#475569}
+
+
+.search-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 14px;background:#fafbfc;border-bottom:1px solid var(--border)}
+.search-bar[hidden]{display:none}
+.search-bar input{border:1px solid var(--border);background:var(--paper);
+  border-radius:5px;padding:5px 9px;font-size:12.5px;outline:none;min-width:150px}
+.search-bar input:focus{border-color:var(--accent)}
+.search-bar .tool{min-height:26px}
+#searchStatus{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+.case-toggle{border:1px solid var(--border);background:var(--paper);border-radius:5px;
+  padding:4px 8px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted)}
+.case-toggle.on{background:#e8efff;border-color:var(--accent);color:var(--accent)}
+
+.split{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0;overflow:hidden}
+.pane{display:flex;flex-direction:column;overflow:hidden;min-height:0;
+  border-right:1px solid var(--border)}
+.pane:last-child{border-right:0}
+.pane-label{flex:none;padding:5px 14px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
+  background:var(--paper);border-bottom:1px solid var(--border)}
+.pane-body{flex:1;position:relative;min-height:0;overflow:hidden;background:var(--paper)}
+
+#scriptInput{position:absolute;inset:0;width:100%;height:100%;border:0;outline:none;
+  resize:none;padding:20px 22px;font-family:var(--mono);font-size:14px;line-height:1.7;
+  background:var(--paper);color:var(--text);tab-size:2}
+#scriptInput::placeholder{color:var(--faint)}
+
+#previewPane{position:absolute;inset:0;overflow-y:auto;padding:14px;background:var(--bg)}
+
+.pb{background:var(--paper);border:1px solid var(--border);border-left-width:3px;
+  border-left-style:solid;border-radius:7px;padding:10px 13px;margin-bottom:9px;
+  position:relative;cursor:pointer;transition:background .1s}
+.pb:hover{background:#fbfcfd}
+.pb-tag{display:block;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+.pb-text{white-space:pre-wrap;word-break:break-word;font-family:var(--paper-font);
+  font-size:var(--paper-size);line-height:var(--paper-lh)}
+.pb-dur{position:absolute;top:8px;right:10px;font-family:var(--mono);font-size:10px;
+  color:var(--faint);letter-spacing:.04em}
+.pb[data-type="HEAD"]{padding:12px 13px}
+.pb[data-type="HEAD"] .pb-text{font-weight:700;font-size:1.1em;letter-spacing:-.01em}
+.pb[data-type="NOTE"] .pb-text{font-style:italic;color:var(--muted)}
+.pb[data-type="CUT"] .pb-text,.pb[data-type="TEXT"] .pb-text{font-family:var(--mono);font-size:.9em}
+.pb[data-type="SLUG"]{background:#fff5f5;border-color:#fca5a5}
+.pb[data-type="SLUG"] .pb-text{font-weight:700}
+.pb[data-type="LIVE"] .pb-tag{font-weight:700}
+.preview-empty{color:var(--faint);font-size:13px;text-align:center;padding:60px 20px;font-style:italic}
+
+.doc-wrap{flex:1;overflow-y:auto;min-height:0;background:var(--paper)}
+#docEditor{max-width:820px;margin:0 auto;padding:36px 44px 100px;outline:none;min-height:100%;
+  font-family:var(--paper-font);font-size:var(--paper-size);line-height:var(--paper-lh)}
+#docEditor:empty::before{content:"Start writing here. Use the toolbar above for headings, lists, quotes.";color:var(--faint)}
+#docEditor h1{font-size:1.9em;margin:1.2em 0 .4em;font-weight:700;line-height:1.2}
+#docEditor h2{font-size:1.45em;margin:1.2em 0 .4em;font-weight:700;line-height:1.25}
+#docEditor h3{font-size:1.18em;margin:1.2em 0 .35em;font-weight:600}
+#docEditor p{margin:0 0 .8em}
+#docEditor ul,#docEditor ol{margin:0 0 .8em;padding-left:1.5em}
+#docEditor li{margin-bottom:.25em}
+#docEditor blockquote{margin:0 0 .9em;padding:2px 0 2px 14px;
+  border-left:3px solid var(--border);color:var(--muted);font-style:italic}
+#docEditor hr{border:0;border-top:1px solid var(--border);margin:1.4em 0}
+
+.outline-wrap,.shots-wrap,.stats-wrap,.news-wrap{flex:1;overflow-y:auto;min-height:0}
+#outlineList,#shotsList,#statsInner,#newsInner{max-width:900px;margin:0 auto;padding:30px 22px}
+
+.outline-empty,.shots-empty,.stats-empty,.news-empty{color:var(--faint);font-size:14px;
+  font-style:italic;text-align:center;padding:60px 20px}
+.outline-item{display:block;width:100%;text-align:left;background:var(--paper);
+  border:1px solid var(--border);border-left:3px solid var(--accent);
+  border-radius:7px;padding:11px 14px;margin-bottom:7px;font-size:15px;font-weight:600}
+.outline-item:hover{background:var(--hover)}
+.outline-item small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);
+  margin-top:2px;font-family:var(--mono);letter-spacing:.04em}
+
+.shot-card{background:var(--paper);border:1px solid var(--border);border-left:3px solid #7c3aed;
+  border-radius:7px;padding:11px 14px;margin-bottom:9px;cursor:pointer;position:relative}
+.shot-card:hover{background:var(--hover)}
+.shot-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.shot-tag{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--hover)}
+.shot-line{font-family:var(--mono);font-size:10.5px;color:var(--faint);
+  margin-left:auto;letter-spacing:.04em}
+.shot-body{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.55}
+
+.stats-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;margin-bottom:22px}
+.stat-card{background:var(--paper);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px}
+.stat-card .stat-label{font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.stat-card .stat-value{font-size:22px;font-weight:700;letter-spacing:-.015em}
+.stats-section{background:var(--paper);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px;margin-bottom:9px}
+.stats-section-title{font-size:15px;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+.stats-section-rows{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;
+  font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.stats-section-rows b{display:block;color:var(--text);font-weight:600;font-size:13px;
+  margin-top:2px;letter-spacing:-.01em}
+.word-cloud{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.word-chip{background:var(--hover);border-radius:4px;padding:3px 8px;
+  font-family:var(--mono);font-size:12px;color:var(--text)}
+.word-chip b{color:var(--muted);font-weight:400;margin-left:4px;font-size:10.5px}
+
+
+.news-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+  gap:8px;margin-bottom:20px}
+.news-stat{background:var(--paper);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px}
+.news-stat span{display:block;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.news-stat b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.news-rundown{background:var(--paper);border:1px solid var(--border);border-radius:8px;
+  overflow:hidden}
+.news-row{display:grid;grid-template-columns:36px 88px 1fr 64px 74px;
+  gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);
+  cursor:pointer;align-items:start}
+.news-row:last-child{border-bottom:0}
+.news-row:hover{background:var(--hover)}
+.news-row.header{background:var(--hover);cursor:default;font-family:var(--mono);
+  font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);padding-top:10px;padding-bottom:10px}
+.news-row.header:hover{background:var(--hover)}
+.news-row.slug{background:#fff5f5}
+.news-row.slug:hover{background:#ffebeb}
+html[data-theme="dark"] .news-row.slug{background:#2a1215}
+.news-num{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right;
+  padding-top:2px;letter-spacing:.04em}
+.news-badge{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;
+  background:var(--hover)}
+.news-text{font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.news-row.slug .news-text{font-weight:700}
+.news-dur,.news-cum{font-family:var(--mono);font-size:12px;color:var(--text);
+  text-align:right;padding-top:2px;letter-spacing:-.01em}
+.news-cum{color:var(--muted)}
+
+
+.tele-controls{flex:none;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border)}
+.tele-controls label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.tele-controls input[type="range"]{width:100px}
+#teleScroll{flex:1;overflow-y:auto;min-height:0;padding:36px 22px 110px;background:var(--paper)}
+.tele-content{max-width:780px;margin:0 auto;text-align:center;font-family:var(--paper-font);
+  font-size:42px;line-height:1.5;font-weight:500;white-space:pre-wrap;word-break:break-word}
+.tele-head{font-size:.62em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);margin:1.6em 0 .6em}
+.tele-tag{display:block;font-family:var(--mono);font-size:.28em;letter-spacing:.12em;
+  color:var(--faint);margin-bottom:.25em;font-weight:600}
+.tele-line{margin:0 0 1em}
+.tele-line.t-cam{color:#059669}
+.tele-line.t-anchor{color:#0891b2}
+
+
+.sb-head{flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--border)}
+.sb-head h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.sb-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:18px}
+.sb-section h3{margin:0 0 8px;font-size:10.5px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--faint);font-family:var(--mono)}
+#notesArea{width:100%;min-height:180px;resize:vertical;border:1px solid var(--border);
+  border-radius:7px;background:var(--bg);padding:9px 11px;font-size:13px;
+  line-height:1.6;outline:none}
+#notesArea:focus{border-color:var(--accent);background:var(--paper)}
+.sb-outline{display:flex;flex-direction:column;gap:2px}
+.sb-outline button{border:0;background:transparent;text-align:left;font-size:12.5px;
+  padding:6px 8px;border-radius:5px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-outline button:hover{background:var(--hover);color:var(--text)}
+.sb-empty{font-size:12px;color:var(--faint);padding:4px 8px;font-style:italic}
+.goal-row{display:flex;align-items:center;gap:6px}
+.goal-row input{flex:1;border:1px solid var(--border);background:var(--bg);
+  border-radius:6px;padding:6px 9px;font-size:13px;outline:none}
+.goal-row input:focus{border-color:var(--accent);background:var(--paper)}
+
+
+.menu{position:fixed;background:var(--paper);border:1px solid var(--border);
+  border-radius:8px;box-shadow:0 8px 28px -8px rgba(0,0,0,.25);padding:5px;
+  min-width:220px;max-height:60vh;overflow-y:auto;z-index:500}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;
+  padding:8px 10px;border-radius:5px;font-size:13px}
+.menu button:hover{background:var(--hover)}
+.menu button small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+
+
+.cmd-palette{position:fixed;inset:0;z-index:600;display:flex;align-items:flex-start;
+  justify-content:center;padding-top:12vh}
+.cmd-palette[hidden]{display:none}
+.cmd-backdrop{position:absolute;inset:0;background:rgba(16,20,28,.4)}
+.cmd-panel{position:relative;width:min(560px,calc(100% - 32px));background:var(--paper);
+  border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 20px 60px -10px rgba(0,0,0,.4);overflow:hidden}
+#cmdInput{width:100%;border:0;border-bottom:1px solid var(--border);
+  padding:14px 18px;font-size:15px;outline:none;background:transparent}
+.cmd-list{max-height:60vh;overflow-y:auto;padding:5px}
+.cmd-item{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 13px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.cmd-item:hover,.cmd-item.active{background:var(--hover)}
+.cmd-item .cmd-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-item .cmd-sub{font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--faint)}
+.cmd-empty{padding:20px;text-align:center;color:var(--faint);font-size:13px}
+
+
+body.focus .topbar,body.focus .statusbar,body.focus .sidebar,
+body.focus .toolbar,body.focus .search-bar,body.focus .pane-label{display:none !important}
+body.focus #previewPane{padding:30px}
+body.focus .focus-exit{position:fixed;top:14px;right:14px;z-index:1000;display:flex;
+  align-items:center;gap:6px;background:var(--paper);border:1px solid var(--border);
+  border-radius:7px;padding:6px 12px;font-size:12px;color:var(--muted);
+  box-shadow:0 2px 8px rgba(0,0,0,.08)}
+body:not(.focus) .focus-exit{display:none}
+
+@media (max-width:900px){
+  .sidebar{display:none}
+  .title-input{max-width:none;flex:1}
+  .brand{display:none}
+  .topbar{flex-wrap:wrap;height:auto;min-height:54px;padding:8px 14px}
+  .modes{order:3;width:100%;margin:6px 0 0 0}
+  .actions{margin-left:auto}
+  .split{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .pane{border-right:0;border-bottom:1px solid var(--border)}
+  .pane:last-child{border-bottom:0}
+  .stats-section-rows{grid-template-columns:1fr 1fr}
+  .news-row{grid-template-columns:30px 76px 1fr 52px 60px;gap:6px;padding:8px 10px}
+}
+
+@media print{
+  @page{margin:16mm}
+  html,body{height:auto;overflow:visible}
+  .topbar,.statusbar,.sidebar,.toolbar,.modes,.pane-label,
+  .pane:first-child,.actions,.search-bar,.focus-exit,.cmd-palette{display:none !important}
+  .main{display:block}
+  .canvas{display:block;position:static;overflow:visible}
+  .view{position:static;display:block !important}
+  .split{display:block}
+  .pane-body{position:static;overflow:visible}
+  #previewPane{position:static;overflow:visible;padding:0;background:#fff}
+  .pb{break-inside:avoid;background:#fff;cursor:default}
+  .doc-wrap{overflow:visible}
+  #docEditor{padding:0;max-width:none}
+  .news-row{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div id="errorBanner"></div>
+<button class="focus-exit" id="focusExit">Exit focus (Esc)</button>
+
+<header class="topbar">
+  <div class="brand">SCRIPT<span>DESK</span></div>
+  <input id="titleInput" class="title-input" value="Untitled Video" placeholder="Project title">
+  <nav class="modes" id="modeNav">
+    <button data-mode="script" class="active">Script</button>
+    <button data-mode="doc">Document</button>
+    <button data-mode="outline">Outline</button>
+    <button data-mode="shots">Shots</button>
+    <button data-mode="news">News</button>
+    <button data-mode="tele">Teleprompter</button>
+    <button data-mode="stats">Stats</button>
+  </nav>
+  <div class="actions">
+    <button class="btn" id="themeBtn">Dark</button>
+    <button class="btn" id="notesBtn">Notes</button>
+    <button class="btn" id="cmdBtn" title="Command palette (Ctrl+K)">Cmd</button>
+    <button class="btn primary" id="exportBtn">Export</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="canvas" id="canvas">
+
+
+    <section class="view" id="view-script">
+      <div class="toolbar">
+        <button class="tag-btn" data-tag="VO">VO</button>
+        <button class="tag-btn" data-tag="CAM">CAM</button>
+        <button class="tag-btn" data-tag="PHOTO">PHOTO</button>
+        <button class="tag-btn" data-tag="SCREEN">SCREEN</button>
+        <button class="tag-btn" data-tag="ACTED">ACTED</button>
+        <button class="tag-btn" data-tag="ANIM">ANIM</button>
+        <button class="tag-btn" data-tag="B-ROLL">B-ROLL</button>
+        <button class="tag-btn" data-tag="SFX">SFX</button>
+        <button class="tag-btn" data-tag="TEXT">TEXT</button>
+        <button class="tag-btn" data-tag="CUT">CUT</button>
+        <button class="tag-btn" data-tag="NOTE">NOTE</button>
+        <button class="tag-btn" data-tag="HEAD">HEAD</button>
+        <span class="sep"></span>
+        <button class="tag-btn" data-tag="SLUG">SLUG</button>
+        <button class="tag-btn" data-tag="ANCHOR">ANCHOR</button>
+        <button class="tag-btn" data-tag="REPORTER">REPORTER</button>
+        <button class="tag-btn" data-tag="SOT">SOT</button>
+        <button class="tag-btn" data-tag="LIVE">LIVE</button>
+        <button class="tag-btn" data-tag="OTS">OTS</button>
+        <button class="tag-btn" data-tag="NAT">NAT</button>
+        <button class="tag-btn" data-tag="SUPER">SUPER</button>
+        <button class="tag-btn" data-tag="CG">CG</button>
+        <span class="sep"></span>
+        <label class="field">Font <select id="fontSelect"></select></label>
+        <label class="field">Size <select id="sizeSelect"></select></label>
+        <label class="field">Line <select id="lhSelect"></select></label>
+        <span class="sep"></span>
+        <button class="tool" id="searchToggleBtn" title="Find &amp; replace (Ctrl+F)">Find</button>
+        <button class="tool" id="snippetsBtn" title="Insert a common production phrase">Snippets</button>
+        <button class="tool" id="cleanupBtn" title="Fix spacing and blank lines">Cleanup</button>
+        <button class="tool" id="focusBtn" title="Focus mode (Ctrl+Shift+F)">Focus</button>
+        <span class="sep"></span>
+        <button class="tool" id="templateBtn">Templates</button>
+        <button class="tool" id="clearBtn">Clear</button>
+        <button class="tool" id="toDocBtn">Send to Doc</button>
+      </div>
+      <div class="search-bar" id="searchBar" hidden>
+        <input id="searchFind" placeholder="Find in script" autocomplete="off">
+        <input id="searchReplace" placeholder="Replace with" autocomplete="off">
+        <button class="case-toggle" id="caseToggleBtn" title="Match case">Aa</button>
+        <button class="tool mini" id="searchNextBtn">Find next</button>
+        <button class="tool mini" id="searchReplaceBtn">Replace</button>
+        <button class="tool mini" id="searchReplaceAllBtn">Replace all</button>
+        <span id="searchStatus"></span>
+        <button class="tool mini" id="searchCloseBtn">Close</button>
+      </div>
+      <div class="split">
+        <div class="pane">
+          <div class="pane-label">Editor — right-click a preview block for actions</div>
+          <div class="pane-body">
+            <textarea id="scriptInput" spellcheck="true"></textarea>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label">Preview — click to jump to source</div>
+          <div class="pane-body">
+            <div id="previewPane"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="view" id="view-doc" hidden>
+      <div class="toolbar">
+        <button class="tool mini" data-cmd="undo">Undo</button>
+        <button class="tool mini" data-cmd="redo">Redo</button>
+        <span class="sep"></span>
+        <button class="tool mini strong" data-cmd="bold">B</button>
+        <button class="tool mini" data-cmd="italic" style="font-style:italic">I</button>
+        <button class="tool mini" data-cmd="underline" style="text-decoration:underline">U</button>
+        <span class="sep"></span>
+        <button class="tool mini" data-block="h1">H1</button>
+        <button class="tool mini" data-block="h2">H2</button>
+        <button class="tool mini" data-block="h3">H3</button>
+        <button class="tool mini" data-block="p">Body</button>
+        <button class="tool mini" data-block="blockquote">Quote</button>
+        <span class="sep"></span>
+        <button class="tool mini" data-cmd="insertUnorderedList">List</button>
+        <button class="tool mini" data-cmd="insertOrderedList">1.2.3</button>
+        <button class="tool mini" data-cmd="insertHorizontalRule">Rule</button>
+      </div>
+      <div class="doc-wrap">
+        <div id="docEditor" contenteditable="true" spellcheck="true"></div>
+      </div>
+    </section>
+
+
+    <section class="view" id="view-outline" hidden>
+      <div class="outline-wrap"><div id="outlineList"></div></div>
+    </section>
+
+
+    <section class="view" id="view-shots" hidden>
+      <div class="shots-wrap"><div id="shotsList"></div></div>
+    </section>
+
+
+    <section class="view" id="view-news" hidden>
+      <div class="news-wrap"><div id="newsInner"></div></div>
+    </section>
+
+
+    <section class="view" id="view-tele" hidden>
+      <div class="tele-controls">
+        <button class="tool" id="teleStart">Start</button>
+        <button class="tool" id="teleReset">Reset</button>
+        <label>Speed <input type="range" id="teleSpeed" min="0.3" max="5" step="0.1" value="1.2"></label>
+        <label>Size <input type="range" id="teleFont" min="22" max="96" step="2" value="44"></label>
+      </div>
+      <div id="teleScroll"><div class="tele-content" id="teleContent"></div></div>
+    </section>
+
+
+    <section class="view" id="view-stats" hidden>
+      <div class="stats-wrap"><div id="statsInner"></div></div>
+    </section>
+
+  </div>
+
+  <aside class="sidebar" id="sidebar" hidden>
+    <div class="sb-head">
+      <h2>Notes &amp; Outline</h2>
+      <button class="btn" id="closeSidebar">Hide</button>
+    </div>
+    <div class="sb-body">
+      <div class="sb-section">
+        <h3>Word goal</h3>
+        <div class="goal-row">
+          <input id="goalInput" type="number" min="0" step="50" placeholder="Target words">
+        </div>
+      </div>
+      <div class="sb-section">
+        <h3>Project notes</h3>
+        <textarea id="notesArea" placeholder="Research, links, reminders." spellcheck="true"></textarea>
+      </div>
+      <div class="sb-section">
+        <h3>Outline</h3>
+        <div class="sb-outline" id="outlineSide"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span><span class="dot"></span><span id="saveText">Ready</span></span>
+  <span>Words <b id="statWords">0</b><span id="goalProgress"></span></span>
+  <span>Spoken <b id="statSpoken">0</b></span>
+  <span>Runtime <b id="statRuntime">0:00</b></span>
+  <span>Blocks <b id="statBlocks">0</b></span>
+  <span class="spacer"></span>
+  <span id="statMode">Script</span>
+</footer>
+
+
+<div class="cmd-palette" id="cmdPalette" hidden>
+  <div class="cmd-backdrop" id="cmdBackdrop"></div>
+  <div class="cmd-panel">
+    <input id="cmdInput" placeholder="Type a command…" autocomplete="off" spellcheck="false">
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line){
+  var b = document.getElementById('errorBanner');
+  if (b){ b.style.display = 'block'; b.textContent = 'Error: ' + msg + ' (line ' + line + ')'; }
+  return false;
+};
+
+(function(){
+'use strict';
+
+
+var TYPES = {
+  VO:       { label:'VO',     color:'#2563eb' },
+  CAM:      { label:'CAM',    color:'#059669' },
+  PHOTO:    { label:'PHOTO',  color:'#7c3aed' },
+  SCREEN:   { label:'SCREEN', color:'#0891b2' },
+  ACTED:    { label:'ACTED',  color:'#d97706' },
+  ANIM:     { label:'ANIM',   color:'#9333ea' },
+  'B-ROLL': { label:'B-ROLL', color:'#0d9488' },
+  SFX:      { label:'SFX',    color:'#db2777' },
+  TEXT:     { label:'TEXT',   color:'#475569' },
+  CUT:      { label:'CUT',    color:'#64748b' },
+  NOTE:     { label:'NOTE',   color:'#ca8a04' },
+  HEAD:     { label:'HEAD',   color:'#111827' },
+  
+  SLUG:     { label:'SLUG',     color:'#dc2626' },
+  ANCHOR:   { label:'ANCHOR',   color:'#0891b2' },
+  REPORTER: { label:'REPORTER', color:'#9333ea' },
+  SOT:      { label:'SOT',      color:'#d97706' },
+  LIVE:     { label:'LIVE',     color:'#ef4444' },
+  OTS:      { label:'OTS',      color:'#7c3aed' },
+  NAT:      { label:'NAT',      color:'#64748b' },
+  SUPER:    { label:'SUPER',    color:'#0891b2' },
+  CG:       { label:'CG',       color:'#475569' }
+};
+
+var VISUAL_TYPES = { PHOTO:1, SCREEN:1, ACTED:1, ANIM:1, 'B-ROLL':1, OTS:1, CG:1, SUPER:1 };
+var SPOKEN_TYPES = { VO:1, CAM:1, ANCHOR:1, REPORTER:1, SOT:1, LIVE:1 };
+
+var FONTS = [
+  { id:'Inter',            label:'Inter',        stack:"'Inter', system-ui, sans-serif" },
+  { id:'Source Serif 4',   label:'Source Serif', stack:"'Source Serif 4', Georgia, serif" },
+  { id:'Lora',             label:'Lora',         stack:"'Lora', Georgia, serif" },
+  { id:'IBM Plex Mono',    label:'Plex Mono',    stack:"'IBM Plex Mono', monospace" },
+  { id:'JetBrains Mono',   label:'JetBrains',    stack:"'JetBrains Mono', monospace" },
+  { id:'Playfair Display', label:'Playfair',     stack:"'Playfair Display', Georgia, serif" },
+  { id:'Georgia',          label:'Georgia',      stack:"Georgia, serif" },
+  { id:'Times New Roman',  label:'Times',        stack:"'Times New Roman', serif" },
+  { id:'Arial',            label:'Arial',        stack:"Arial, sans-serif" },
+  { id:'Courier New',      label:'Courier',      stack:"'Courier New', monospace" }
+];
+
+var SIZES = [12,13,14,15,16,17,18,20,22,24];
+var LINE_HEIGHTS = [1.4,1.5,1.6,1.7,1.8,2.0];
+var STORAGE_KEY = 'scriptdesk.v8';
+var WPM = 150;
+
+var STARTER =
+'HEAD: INTRO\n\n' +
+'VO: Start writing here. This is a voiceover line.\n' +
+'CAM: This is an on-camera line.\n\n' +
+'HEAD: PART 1\n\n' +
+'VO: Consecutive lines of the same type merge into one preview block.\n' +
+'This line is still VO, so it joins the one above.\n\n' +
+'PHOTO: Describe a still image or archive photo here.\n\n' +
+'VO: Prefix any line with a tag to change its type. Common tags: VO, CAM, PHOTO, SCREEN, ACTED, ANIM, B-ROLL, SFX, TEXT, CUT, NOTE, HEAD.\n\n' +
+'VO: News tags also work: SLUG, ANCHOR, REPORTER, SOT, LIVE, OTS, NAT, SUPER, CG. Switch to News mode for a broadcast rundown.\n\n' +
+'CUT: HARD CUT TO BLACK.\n';
+
+var TEMPLATES = {
+  'video-essay': {
+    name:'Video essay', desc:'Cold open, parts, ending',
+    text:
+      'HEAD: COLD OPEN\n\nPHOTO: \nVO: \nCAM: \n\n' +
+      'HEAD: PART 1\n\nVO: \nCAM: \n\n' +
+      'HEAD: PART 2\n\nVO: \nSCREEN: \n\n' +
+      'HEAD: PART 3\n\nVO: \nCAM: \n\n' +
+      'HEAD: ENDING\n\nCAM: \nCUT: Cut to black.\n'
+  },
+  'explainer': {
+    name:'Explainer', desc:'Hook, problem, solution',
+    text:
+      'HEAD: HOOK\n\nCAM: \nVO: \n\n' +
+      'HEAD: THE PROBLEM\n\nVO: \nB-ROLL: \n\n' +
+      'HEAD: THE SOLUTION\n\nVO: \nANIM: \n\n' +
+      'HEAD: TAKEAWAY\n\nCAM: \nCUT: End.\n'
+  },
+  'tutorial': {
+    name:'Tutorial / how-to', desc:'Setup, steps, recap',
+    text:
+      'HEAD: INTRO\n\nCAM: \nVO: \n\n' +
+      'HEAD: WHAT YOU NEED\n\nSCREEN: \nVO: \n\n' +
+      'HEAD: STEP 1\n\nSCREEN: \nVO: \n\n' +
+      'HEAD: STEP 2\n\nSCREEN: \nVO: \n\n' +
+      'HEAD: STEP 3\n\nSCREEN: \nVO: \n\n' +
+      'HEAD: RECAP\n\nCAM: \nCUT: End.\n'
+  },
+  'review': {
+    name:'Review', desc:'Verdict first, then detail',
+    text:
+      'HEAD: THE VERDICT\n\nCAM: \n\n' +
+      'HEAD: WHAT IT IS\n\nVO: \nPHOTO: \n\n' +
+      'HEAD: WHAT WORKS\n\nVO: \nB-ROLL: \n\n' +
+      'HEAD: WHAT DOESN\'T\n\nVO: \nB-ROLL: \n\n' +
+      'HEAD: SHOULD YOU BUY IT\n\nCAM: \nCUT: End.\n'
+  },
+  'story': {
+    name:'Story / vlog', desc:'Scene-based narrative',
+    text:
+      'HEAD: OPENING IMAGE\n\nPHOTO: \nVO: \n\n' +
+      'HEAD: SETUP\n\nCAM: \nVO: \nB-ROLL: \n\n' +
+      'HEAD: TURNING POINT\n\nVO: \nPHOTO: \n\n' +
+      'HEAD: RESOLUTION\n\nVO: \nCAM: \n\n' +
+      'HEAD: CLOSING\n\nCAM: \nCUT: Fade out.\n'
+  },
+  'news-rundown': {
+    name:'News rundown', desc:'Broadcast-style two-story show',
+    text:
+      'SLUG: MORNING HEADLINES\n\n' +
+      'ANCHOR: Good morning. Here is what is happening.\n\n' +
+      'OTS: [Headline graphic]\n' +
+      'ANCHOR: Our top story tonight.\n\n' +
+      'SOT: [bite] We could not believe what we saw.\n\n' +
+      'REPORTER: From the scene, here is what we know.\n\n' +
+      'B-ROLL: Wide shot of the scene.\n' +
+      'NAT: [ambient sound under]\n\n' +
+      'ANCHOR: Back to you in the studio.\n\n' +
+      'SLUG: WEATHER\n\n' +
+      'SUPER: 7-DAY FORECAST\n' +
+      'ANCHOR: Here is your forecast.\n\n' +
+      'CG: [map of region]\n' +
+      'ANCHOR: Warmer tomorrow, cooler by the weekend.\n\n' +
+      'CUT: HARD CUT TO BLACK.\n'
+  },
+  'news-package': {
+    name:'News package', desc:'Single reporter package',
+    text:
+      'SLUG: FEATURE PACKAGE\n\n' +
+      'ANCHOR: Our reporter has the story.\n\n' +
+      'REPORTER: We spent the day with the family.\n\n' +
+      'SOT: [bite] It changed everything for us.\n\n' +
+      'B-ROLL: Family in the kitchen.\n' +
+      'REPORTER: They had no idea what was coming.\n\n' +
+      'SOT: [bite] I still think about it.\n\n' +
+      'REPORTER: Reporting live, back to you.\n\n' +
+      'CUT: FADE OUT.\n'
+  },
+  'blank': { name:'Blank', desc:'Start empty', text:'' }
+};
+
+var SNIPPETS = [
+  { label:'Hard cut to black',  text:'CUT: HARD CUT TO BLACK.' },
+  { label:'Fade in',            text:'CUT: FADE IN:' },
+  { label:'Fade out',           text:'CUT: FADE OUT.' },
+  { label:'Smash cut',          text:'CUT: SMASH CUT TO:' },
+  { label:'Section header',     text:'HEAD: ' },
+  { label:'B-roll',             text:'B-ROLL: ' },
+  { label:'Photo / still',      text:'PHOTO: ' },
+  { label:'Screen capture',     text:'SCREEN: ' },
+  { label:'Sound / music',      text:'SFX: ' },
+  { label:'Note to self',       text:'NOTE: ' },
+  { label:'News: slug',         text:'SLUG: ' },
+  { label:'News: anchor',       text:'ANCHOR: ' },
+  { label:'News: reporter',     text:'REPORTER: ' },
+  { label:'News: soundbite',    text:'SOT: [bite] ' },
+  { label:'News: live',         text:'LIVE: ' },
+  { label:'News: over-shoulder',text:'OTS: ' },
+  { label:'News: natural sound',text:'NAT: ' },
+  { label:'News: super/lower-third', text:'SUPER: ' },
+  { label:'News: CG / graphic', text:'CG: ' }
+];
+
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function countWords(t){ t = (t || '').trim(); return t ? t.split(/\s+/).length : 0; }
+function fmtRuntime(w){
+  var m = w / WPM, mm = Math.floor(m), ss = Math.round((m - mm) * 60);
+  return mm + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function fmtDuration(sec){
+  if (sec < 1) return '—';
+  if (sec < 60) return sec + 's';
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+  
+var state = {
+  title:'Untitled Video',
+  mode:'script',
+  theme:'light',
+  font:'Inter',
+  fontSize:14,
+  lineHeight:1.6,
+  script:'',
+  doc:'',
+  notes:'',
+  showSidebar:false,
+  teleSpeed:1.2,
+  teleFont:44,
+  wordGoal:0,
+  caseSensitive:false,
+  createdAt: Date.now(),
+  modifiedAt: Date.now()
+};
+
+function loadState(){
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    var p = JSON.parse(raw);
+    if (p && typeof p === 'object'){
+      for (var k in state){ if (p.hasOwnProperty(k)) state[k] = p[k]; }
+      return true;
+    }
+    return false;
+  } catch (e){ return false; }
+}
+
+var saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  if ($('saveText')) $('saveText').textContent = 'Saving';
+  state.modifiedAt = Date.now();
+  saveTimer = setTimeout(function(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if ($('saveText')) $('saveText').textContent = 'Saved';
+    } catch (e){
+      if ($('saveText')) $('saveText').textContent = 'Not saved';
+    }
+  }, 400);
+}
+
+  
+function parseScript(text){
+  var lines = (text || '').split('\n');
+  var blocks = [];
+  var cur = null;
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i].replace(/\s+$/, '');
+    if (!line){ cur = null; continue; }
+    var type = 'VO';
+    var content = line;
+    var m = line.match(/^([A-Za-z][A-Za-z\-]*):\s?(.*)$/);
+    if (m){
+      var key = m[1].toUpperCase();
+      if (TYPES[key]){ type = key; content = m[2]; }
+    }
+    if (cur && cur.type === type){
+      cur.lines.push(content);
+    } else {
+      cur = { type: type, lines: [content], startLine: i };
+      blocks.push(cur);
+    }
+  }
+  return blocks.map(function(b){
+    return { type: b.type, text: b.lines.join('\n'), startLine: b.startLine };
+  });
+}
+
+
+  
+var scriptInput, previewPane, docEditor, sidebar, canvas;
+var views = {};
+var savedRange = null;
+var currentMenu = null;
+var teleAnim = false, teleRaf = null;
+var statsTimer = null;
+var searchState = { matches: [], current: -1 };
+var cmdCommands = [];
+var cmdActive = -1;
+
+
+  
+function init(){
+  scriptInput  = $('scriptInput');
+  previewPane  = $('previewPane');
+  docEditor    = $('docEditor');
+  sidebar      = $('sidebar');
+  canvas       = $('canvas');
+
+  views.script  = $('view-script');
+  views.doc     = $('view-doc');
+  views.outline = $('view-outline');
+  views.shots   = $('view-shots');
+  views.news    = $('view-news');
+  views.tele    = $('view-tele');
+  views.stats   = $('view-stats');
+
+  var hadSaved = loadState();
+  if (!hadSaved) state.createdAt = Date.now();
+
+  $('titleInput').value = state.title;
+  $('notesArea').value = state.notes || '';
+  $('goalInput').value = state.wordGoal || '';
+
+  if (hadSaved){ scriptInput.value = state.script || ''; }
+  else { scriptInput.value = STARTER; state.script = STARTER; }
+
+  docEditor.innerHTML = state.doc || '';
+
+  sidebar.hidden = !state.showSidebar;
+  $('notesBtn').classList.toggle('on', state.showSidebar);
+
+  $('teleSpeed').value = state.teleSpeed;
+  $('teleFont').value = state.teleFont;
+  $('teleContent').style.fontSize = state.teleFont + 'px';
+
+  var fontOpts = '';
+  for (var i = 0; i < FONTS.length; i++) fontOpts += '<option value="'+FONTS[i].id+'">'+FONTS[i].label+'</option>';
+  $('fontSelect').innerHTML = fontOpts;
+
+  var sizeOpts = '';
+  for (var j = 0; j < SIZES.length; j++) sizeOpts += '<option value="'+SIZES[j]+'">'+SIZES[j]+'px</option>';
+  $('sizeSelect').innerHTML = sizeOpts;
+
+  var lhOpts = '';
+  for (var k = 0; k < LINE_HEIGHTS.length; k++) lhOpts += '<option value="'+LINE_HEIGHTS[k]+'">'+LINE_HEIGHTS[k]+'</option>';
+  $('lhSelect').innerHTML = lhOpts;
+
+  $('fontSelect').value = state.font;
+  $('sizeSelect').value = state.fontSize;
+  $('lhSelect').value = state.lineHeight;
+
+  applyTheme();
+  applyTypography();
+  applyMode(state.mode || 'script', true);
+  renderPreview();
+  updateStats();
+  attachHandlers();
+
+  if (window.innerWidth > 900){
+    setTimeout(function(){ try{ scriptInput.focus(); }catch(e){} }, 100);
+  }
+}
+
+  
+function attachHandlers(){
+  /
+  scriptInput.addEventListener('input', function(){
+    state.script = scriptInput.value;
+    renderPreview();
+    updateStats();
+    save();
+  });
+
+
+  var tagBtns = document.querySelectorAll('.tag-btn');
+  for (var i = 0; i < tagBtns.length; i++){
+    (function(btn){
+      btn.addEventListener('mousedown', function(e){ e.preventDefault(); });
+      btn.addEventListener('click', function(){ applyTagToLine(btn.getAttribute('data-tag')); });
+    })(tagBtns[i]);
+  }
+
+
+  $('fontSelect').addEventListener('change', function(e){ state.font = e.target.value; applyTypography(); save(); });
+  $('sizeSelect').addEventListener('change', function(e){ state.fontSize = parseInt(e.target.value, 10); applyTypography(); save(); });
+  $('lhSelect').addEventListener('change', function(e){ state.lineHeight = parseFloat(e.target.value); applyTypography(); save(); });
+
+
+  $('titleInput').addEventListener('input', function(e){ state.title = e.target.value; save(); });
+
+
+  $('templateBtn').addEventListener('click', function(e){
+    var items = [];
+    for (var k in TEMPLATES){ items.push({ key:k, label:TEMPLATES[k].name, sub:TEMPLATES[k].desc }); }
+    openMenu(e.currentTarget, items, function(it){
+      var tpl = TEMPLATES[it.key];
+      if (!tpl) return;
+      if (scriptInput.value.trim() && !confirm('Replace current script with "' + tpl.name + '"?')) return;
+      scriptInput.value = tpl.text;
+      state.script = tpl.text;
+      renderPreview(); updateStats(); save();
+      scriptInput.focus();
+    });
+  });
+
+
+  $('snippetsBtn').addEventListener('click', function(e){
+    var items = SNIPPETS.map(function(s, idx){ return { key: idx, label: s.label, sub: s.text }; });
+    openMenu(e.currentTarget, items, function(it){
+      var s = SNIPPETS[it.key];
+      if (s) insertSnippet(s.text);
+    });
+  });
+
+
+  $('clearBtn').addEventListener('click', function(){
+    if (!scriptInput.value.trim()) return;
+    if (!confirm('Clear the entire script?')) return;
+    scriptInput.value = ''; state.script = '';
+    renderPreview(); updateStats(); save();
+    scriptInput.focus();
+  });
+
+  
+  $('cleanupBtn').addEventListener('click', cleanupScript);
+
+
+  $('focusBtn').addEventListener('click', toggleFocus);
+  $('focusExit').addEventListener('click', function(){ document.body.classList.remove('focus'); });
+
+
+  $('toDocBtn').addEventListener('click', function(){
+    var blocks = parseScript(scriptInput.value);
+    if (!blocks.length){ alert('Nothing to send. Write some lines in Script mode first.'); return; }
+    if (state.doc && state.doc.trim() && !confirm('Replace the current document?')) return;
+    var html = '';
+    for (var i = 0; i < blocks.length; i++){
+      var b = blocks[i];
+      if (!b.text.trim()) continue;
+      if (b.type === 'HEAD' || b.type === 'SLUG') html += '<h2>' + esc(b.text) + '</h2>';
+      else if (b.type === 'NOTE') html += '<blockquote><strong>NOTE:</strong> ' + esc(b.text) + '</blockquote>';
+      else html += '<p><strong>' + esc(b.type) + ':</strong> ' + esc(b.text) + '</p>';
+    }
+    state.doc = html; docEditor.innerHTML = html;
+    applyMode('doc'); save();
+  });
+
+  
+  var docToolbar = views.doc.querySelector('.toolbar');
+  docToolbar.addEventListener('mousedown', function(e){ if (e.target.closest('button')) e.preventDefault(); });
+  docToolbar.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    restoreDocSel();
+    var cmd = btn.getAttribute('data-cmd');
+    var block = btn.getAttribute('data-block');
+    if (cmd) document.execCommand(cmd, false, null);
+    if (block) document.execCommand('formatBlock', false, block);
+    syncDoc();
+  });
+  docEditor.addEventListener('input', syncDoc);
+  docEditor.addEventListener('blur', syncDoc);
+  docEditor.addEventListener('paste', function(e){
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+  });
+  document.addEventListener('selectionchange', function(){
+    var sel = window.getSelection();
+    if (docEditor && sel.rangeCount && docEditor.contains(sel.anchorNode)){
+      savedRange = sel.getRangeAt(0).cloneRange();
+    }
+  });
+
+  
+  $('modeNav').addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var mode = btn.getAttribute('data-mode');
+    if (mode === state.mode) return;
+    applyMode(mode); save();
+  });
+
+
+  $('teleStart').addEventListener('click', function(){
+    teleAnim = !teleAnim;
+    $('teleStart').textContent = teleAnim ? 'Pause' : 'Start';
+    if (teleAnim) teleRaf = requestAnimationFrame(teleScroll);
+    else if (teleRaf) cancelAnimationFrame(teleRaf);
+  });
+  $('teleReset').addEventListener('click', function(){
+    teleAnim = false; $('teleStart').textContent = 'Start';
+    if (teleRaf) cancelAnimationFrame(teleRaf);
+    $('teleScroll').scrollTop = 0;
+  });
+  $('teleFont').addEventListener('input', function(e){
+    var v = parseInt(e.target.value, 10);
+    state.teleFont = v;
+    $('teleContent').style.fontSize = v + 'px';
+    save();
+  });
+  $('teleSpeed').addEventListener('input', function(e){ state.teleSpeed = parseFloat(e.target.value); save(); });
+
+
+  $('notesBtn').addEventListener('click', function(){
+    state.showSidebar = !state.showSidebar;
+    sidebar.hidden = !state.showSidebar;
+    $('notesBtn').classList.toggle('on', state.showSidebar);
+    save();
+  });
+  $('closeSidebar').addEventListener('click', function(){
+    state.showSidebar = false;
+    sidebar.hidden = true;
+    $('notesBtn').classList.remove('on');
+    save();
+  });
+  $('notesArea').addEventListener('input', function(e){ state.notes = e.target.value; save(); });
+  $('goalInput').addEventListener('input', function(e){
+    state.wordGoal = parseInt(e.target.value, 10) || 0;
+    updateStats();
+    save();
+  });
+
+
+  $('themeBtn').addEventListener('click', function(){
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(); save();
+  });
+
+
+  $('searchToggleBtn').addEventListener('click', function(){
+    var bar = $('searchBar');
+    if (bar.hidden){ bar.hidden = false; $('searchFind').focus(); }
+    else { bar.hidden = true; scriptInput.focus(); }
+  });
+  $('searchCloseBtn').addEventListener('click', function(){ $('searchBar').hidden = true; scriptInput.focus(); });
+  $('searchFind').addEventListener('input', updateSearchMatches);
+  $('searchFind').addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); findNext(); }
+    if (e.key === 'Escape'){ $('searchBar').hidden = true; scriptInput.focus(); }
+  });
+  $('caseToggleBtn').addEventListener('click', function(){
+    state.caseSensitive = !state.caseSensitive;
+    $('caseToggleBtn').classList.toggle('on', state.caseSensitive);
+    updateSearchMatches();
+    save();
+  });
+  $('searchNextBtn').addEventListener('click', findNext);
+  $('searchReplaceBtn').addEventListener('click', replaceOne);
+  $('searchReplaceAllBtn').addEventListener('click', replaceAll);
+
+  /* --- Command palette --- */
+  $('cmdBtn').addEventListener('click', openCmdPalette);
+  $('cmdBackdrop').addEventListener('click', closeCmdPalette);
+  $('cmdInput').addEventListener('input', filterCommands);
+  $('cmdInput').addEventListener('keydown', handleCmdKey);
+  $('cmdList').addEventListener('click', function(e){
+    var item = e.target.closest('.cmd-item');
+    if (!item) return;
+    var idx = parseInt(item.getAttribute('data-idx'), 10);
+    runCommand(idx);
+  });
+
+  
+  previewPane.addEventListener('click', function(e){
+    var pb = e.target.closest('.pb');
+    if (!pb) return;
+    var line = parseInt(pb.getAttribute('data-line'), 10);
+    if (!isNaN(line)) jumpToLine(line);
+  });
+  previewPane.addEventListener('contextmenu', function(e){
+    var pb = e.target.closest('.pb');
+    if (!pb) return;
+    e.preventDefault();
+    openPreviewMenu(pb, e.clientX, e.clientY);
+  });
+
+  
+  views.news.addEventListener('click', function(e){
+    var row = e.target.closest('.news-row[data-line]');
+    if (!row) return;
+    var line = parseInt(row.getAttribute('data-line'), 10);
+    if (!isNaN(line)){ applyMode('script'); setTimeout(function(){ jumpToLine(line); }, 30); }
+  });
+
+
+  $('exportBtn').addEventListener('click', function(e){
+    var items = [
+      { key:'md',    label:'Markdown',      sub:'Download .md file' },
+      { key:'txt',   label:'Plain text',    sub:'Download .txt file' },
+      { key:'copy',  label:'Copy markdown', sub:'Copy to clipboard' },
+      { key:'pdf',   label:'Print / PDF',   sub:'Open print dialog' },
+      { key:'json',  label:'Backup',        sub:'Download .json project' },
+      { key:'import',label:'Restore',       sub:'Load .json backup' }
+    ];
+    openMenu(e.currentTarget, items, function(it){
+      if (it.key === 'md')     exportText(toMarkdown(), 'md', 'text/markdown');
+      if (it.key === 'txt')    exportText(toPlain(), 'txt', 'text/plain');
+      if (it.key === 'copy')   copyText(toMarkdown());
+      if (it.key === 'pdf')    window.print();
+      if (it.key === 'json')   exportBackup();
+      if (it.key === 'import') importBackup();
+    });
+  });
+
+
+  document.addEventListener('keydown', function(e){
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 's'){
+      e.preventDefault();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(x){}
+      flashSave('Saved');
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'k'){
+      e.preventDefault();
+      openCmdPalette();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'f' && state.mode === 'script'){
+      e.preventDefault();
+      $('searchBar').hidden = false;
+      $('searchFind').focus();
+      return;
+    }
+    if (mod && e.shiftKey && e.key.toLowerCase() === 'f'){ e.preventDefault(); toggleFocus(); return; }
+    if (e.key === 'Escape'){
+      if (currentMenu){ closeMenu(); return; }
+      if (!$('cmdPalette').hidden){ closeCmdPalette(); return; }
+      if (!$('searchBar').hidden){ $('searchBar').hidden = true; scriptInput.focus(); return; }
+      if (document.body.classList.contains('focus')){ document.body.classList.remove('focus'); return; }
+    }
+  });
+
+  window.addEventListener('beforeunload', function(){
+    if (saveTimer){
+      clearTimeout(saveTimer);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+    }
+  });
+}
+
+
+function applyTagToLine(type){
+  if (!TYPES[type]) return;
+  var ta = scriptInput;
+  var val = ta.value;
+  var pos = ta.selectionStart;
+  var lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+  var lineEnd = val.indexOf('\n', pos);
+  if (lineEnd === -1) lineEnd = val.length;
+
+  var line = val.substring(lineStart, lineEnd);
+  var m = line.match(/^([A-Za-z][A-Za-z\-]*):\s?/);
+  var hasTag = m && TYPES[m[1].toUpperCase()];
+  var content = hasTag ? line.substring(m[0].length) : line;
+
+  var newLine;
+  if (!content.trim() && !hasTag){ newLine = type + ': '; }
+  else if (type === 'VO'){ newLine = content; }
+  else { newLine = type + ': ' + content; }
+
+  ta.value = val.substring(0, lineStart) + newLine + val.substring(lineEnd);
+  var newPos = lineStart + newLine.length;
+  ta.selectionStart = ta.selectionEnd = newPos;
+  ta.focus();
+
+  state.script = ta.value;
+  renderPreview(); updateStats(); save();
+}
+
+
+function insertSnippet(text){
+  var ta = scriptInput;
+  var val = ta.value;
+  var pos = ta.selectionStart;
+  var needNewlineBefore = pos > 0 && val.charAt(pos - 1) !== '\n';
+  var insert = (needNewlineBefore ? '\n' : '') + text;
+  ta.value = val.substring(0, pos) + insert + val.substring(pos);
+  var newPos = pos + insert.length;
+  ta.selectionStart = ta.selectionEnd = newPos;
+  ta.focus();
+  state.script = ta.value;
+  renderPreview(); updateStats(); save();
+}
+
+  
+function applyTypography(){
+  var f = FONTS[0];
+  for (var i = 0; i < FONTS.length; i++){ if (FONTS[i].id === state.font){ f = FONTS[i]; break; } }
+  document.documentElement.style.setProperty('--paper-font', f.stack);
+  document.documentElement.style.setProperty('--paper-size', state.fontSize + 'px');
+  document.documentElement.style.setProperty('--paper-lh', String(state.lineHeight));
+}
+
+  
+function renderPreview(){
+  var blocks = parseScript(scriptInput.value);
+  previewPane.innerHTML = '';
+
+  if (!blocks.length){
+    var empty = document.createElement('div');
+    empty.className = 'preview-empty';
+    empty.textContent = 'Preview appears here as you type.';
+    previewPane.appendChild(empty);
+    return;
+  }
+
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < blocks.length; i++){
+    var b = blocks[i];
+    var t = TYPES[b.type] || TYPES.VO;
+    var el = document.createElement('div');
+    el.className = 'pb';
+    el.setAttribute('data-type', b.type);
+    el.setAttribute('data-line', String(b.startLine));
+    el.style.borderLeftColor = t.color;
+
+    var tag = document.createElement('span');
+    tag.className = 'pb-tag';
+    tag.style.color = t.color;
+    tag.textContent = t.label;
+
+    var txt = document.createElement('div');
+    txt.className = 'pb-text';
+    txt.textContent = b.text;
+
+    el.appendChild(tag);
+    el.appendChild(txt);
+
+    if (SPOKEN_TYPES[b.type]){
+      var secs = Math.round(countWords(b.text) / WPM * 60);
+      var dur = document.createElement('span');
+      dur.className = 'pb-dur';
+      dur.textContent = '~' + fmtDuration(secs);
+      el.appendChild(dur);
+    }
+
+    frag.appendChild(el);
+  }
+  previewPane.appendChild(frag);
+}
+  
+function openPreviewMenu(pb, x, y){
+  var type = pb.getAttribute('data-type');
+  var line = parseInt(pb.getAttribute('data-line'), 10);
+  var textEl = pb.querySelector('.pb-text');
+  var text = textEl ? textEl.textContent : '';
+
+  closeMenu();
+  var m = document.createElement('div');
+  m.className = 'menu';
+
+  var items = [
+    { label:'Jump to source line', run: function(){ jumpToLine(line); } },
+    { label:'Copy text', run: function(){ copyText(text); } },
+    { label:'Copy as ' + type + ': line', run: function(){ copyText(type + ': ' + text); } },
+    { label:'Copy as markdown', run: function(){ copyText('**' + type + '** ' + text); } }
+  ];
+
+  items.forEach(function(it){
+    var b = document.createElement('button');
+    b.textContent = it.label;
+    b.addEventListener('click', function(){ closeMenu(); it.run(); });
+    m.appendChild(b);
+  });
+
+  document.body.appendChild(m);
+  m.style.position = 'fixed';
+  m.style.left = Math.min(x, window.innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(y, window.innerHeight - m.offsetHeight - 8) + 'px';
+  currentMenu = m;
+  setTimeout(function(){ document.addEventListener('mousedown', onDocDown, true); }, 0);
+}
+
+  
+function jumpToLine(lineNum){
+  var val = scriptInput.value;
+  var lines = val.split('\n');
+  if (lineNum >= lines.length) lineNum = lines.length - 1;
+  if (lineNum < 0) lineNum = 0;
+  var charPos = 0;
+  for (var i = 0; i < lineNum; i++) charPos += lines[i].length + 1;
+  var lineLength = (lines[lineNum] || '').length;
+  scriptInput.focus();
+  scriptInput.setSelectionRange(charPos, charPos + lineLength);
+  var lineH = 24;
+  try { lineH = parseFloat(getComputedStyle(scriptInput).lineHeight) || 24; } catch(e){}
+  scriptInput.scrollTop = Math.max(0, lineNum * lineH - 100);
+}
+
+  
+function updateSearchMatches(){
+  var find = $('searchFind').value;
+  var text = scriptInput.value;
+  var matches = [];
+  if (find){
+    var source = state.caseSensitive ? text : text.toLowerCase();
+    var target = state.caseSensitive ? find : find.toLowerCase();
+    var idx = 0;
+    while ((idx = source.indexOf(target, idx)) !== -1){
+      matches.push(idx);
+      idx += find.length || 1;
+    }
+  }
+  searchState.matches = matches;
+  searchState.current = -1;
+  $('searchStatus').textContent = find ? (matches.length + ' match' + (matches.length === 1 ? '' : 'es')) : '';
+}
+
+function findNext(){
+  if (!searchState.matches.length){ flashSave('No matches'); return; }
+  searchState.current = (searchState.current + 1) % searchState.matches.length;
+  var pos = searchState.matches[searchState.current];
+  var find = $('searchFind').value;
+  scriptInput.focus();
+  scriptInput.setSelectionRange(pos, pos + find.length);
+  var line = scriptInput.value.substring(0, pos).split('\n').length - 1;
+  var lineH = parseFloat(getComputedStyle(scriptInput).lineHeight) || 24;
+  scriptInput.scrollTop = Math.max(0, line * lineH - 100);
+  $('searchStatus').textContent = 'Match ' + (searchState.current + 1) + ' of ' + searchState.matches.length;
+}
+
+function replaceOne(){
+  var find = $('searchFind').value;
+  var replace = $('searchReplace').value;
+  if (!find) return;
+  var start = scriptInput.selectionStart;
+  var end = scriptInput.selectionEnd;
+  var selected = scriptInput.value.substring(start, end);
+  var sel = state.caseSensitive ? selected : selected.toLowerCase();
+  var tgt = state.caseSensitive ? find : find.toLowerCase();
+  if (selected && sel === tgt){
+    var val = scriptInput.value;
+    scriptInput.value = val.substring(0, start) + replace + val.substring(end);
+    state.script = scriptInput.value;
+    renderPreview(); updateStats(); save();
+    updateSearchMatches();
+    var newPos = start + replace.length;
+    scriptInput.setSelectionRange(newPos, newPos);
+    findNext();
+  } else {
+    findNext();
+  }
+}
+
+function replaceAll(){
+  var find = $('searchFind').value;
+  var replace = $('searchReplace').value;
+  if (!find) return;
+  var text = scriptInput.value;
+  var source = state.caseSensitive ? text : text.toLowerCase();
+  var target = state.caseSensitive ? find : find.toLowerCase();
+  var count = 0, out = '', idx = 0;
+  while (true){
+    var next = source.indexOf(target, idx);
+    if (next === -1){ out += text.substring(idx); break; }
+    out += text.substring(idx, next) + replace;
+    idx = next + find.length;
+    count++;
+  }
+  if (!count){ flashSave('No matches'); return; }
+  scriptInput.value = out;
+  state.script = out;
+  renderPreview(); updateStats(); save();
+  updateSearchMatches();
+  flashSave('Replaced ' + count);
+}
+
+  
+function cleanupScript(){
+  var lines = scriptInput.value.split('\n');
+  var out = [];
+  var prevBlank = false;
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i].replace(/[ \t]+$/, '');
+    line = line.replace(/^([A-Za-z][A-Za-z\-]*):(?!\s|$)/, '$1: ');
+    if (!line.trim()){
+      if (!prevBlank) out.push('');
+      prevBlank = true;
+    } else {
+      out.push(line);
+      prevBlank = false;
+    }
+  }
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  scriptInput.value = out.join('\n');
+  state.script = scriptInput.value;
+  renderPreview(); updateStats(); save();
+  flashSave('Cleaned');
+}
+
+  
+function toggleFocus(){ document.body.classList.toggle('focus'); }
+
+  
+function renderOutline(){
+  var blocks = parseScript(scriptInput.value);
+  var heads = [];
+  for (var i = 0; i < blocks.length; i++){
+    if (blocks[i].type === 'HEAD' || blocks[i].type === 'SLUG') heads.push(blocks[i]);
+  }
+  var root = $('outlineList');
+  if (!heads.length){
+    root.innerHTML = '<div class="outline-empty">No section headers yet. Add HEAD: or SLUG: lines in Script mode.</div>';
+    return;
+  }
+  root.innerHTML = '';
+  heads.forEach(function(b){
+    var btn = document.createElement('button');
+    btn.className = 'outline-item';
+    btn.textContent = b.text;
+    var small = document.createElement('small');
+    small.textContent = (b.type === 'SLUG' ? 'Story · ' : '') + 'Line ' + (b.startLine + 1);
+    btn.appendChild(small);
+    btn.addEventListener('click', function(){
+      applyMode('script');
+      setTimeout(function(){ jumpToLine(b.startLine); }, 30);
+    });
+    root.appendChild(btn);
+  });
+}
+
+function renderOutlineSide(){
+  var root = $('outlineSide');
+  if (!root) return;
+  var blocks = parseScript(scriptInput.value);
+  var heads = [];
+  for (var i = 0; i < blocks.length; i++){
+    if (blocks[i].type === 'HEAD' || blocks[i].type === 'SLUG') heads.push(blocks[i]);
+  }
+  if (!heads.length){
+    root.innerHTML = '<div class="sb-empty">Section headers appear here.</div>';
+    return;
+  }
+  root.innerHTML = '';
+  heads.forEach(function(b){
+    var btn = document.createElement('button');
+    btn.textContent = b.text;
+    btn.addEventListener('click', function(){
+      if (state.mode !== 'script') applyMode('script');
+      setTimeout(function(){ jumpToLine(b.startLine); }, 30);
+    });
+    root.appendChild(btn);
+  });
+}
+
+function renderShots(){
+  var blocks = parseScript(scriptInput.value);
+  var visuals = [];
+  for (var i = 0; i < blocks.length; i++){ if (VISUAL_TYPES[blocks[i].type]) visuals.push(blocks[i]); }
+  var root = $('shotsList');
+  if (!visuals.length){
+    root.innerHTML = '<div class="shots-empty">No visual blocks yet. Add PHOTO:, SCREEN:, ACTED:, ANIM:, B-ROLL:, OTS:, SUPER: or CG: lines in Script mode.</div>';
+    return;
+  }
+  root.innerHTML = '';
+  visuals.forEach(function(b){
+    var t = TYPES[b.type] || { color:'#94a3b8', label:b.type };
+    var card = document.createElement('div');
+    card.className = 'shot-card';
+    card.style.borderLeftColor = t.color;
+    card.addEventListener('click', function(){
+      applyMode('script');
+      setTimeout(function(){ jumpToLine(b.startLine); }, 30);
+    });
+    var head = document.createElement('div');
+    head.className = 'shot-head';
+    var tag = document.createElement('span');
+    tag.className = 'shot-tag';
+    tag.style.color = t.color;
+    tag.textContent = t.label;
+    var line = document.createElement('span');
+    line.className = 'shot-line';
+    line.textContent = 'Line ' + (b.startLine + 1);
+    head.appendChild(tag);
+    head.appendChild(line);
+    var body = document.createElement('div');
+    body.className = 'shot-body';
+    body.textContent = b.text || '(empty)';
+    card.appendChild(head);
+    card.appendChild(body);
+    root.appendChild(card);
+  });
+}
+
+function renderStats(){
+  var blocks = parseScript(scriptInput.value);
+  var root = $('statsInner');
+
+  var totalWords = 0, totalSpoken = 0, totalBlocks = blocks.length, totalChars = 0;
+  var typeCounts = {};
+  for (var i = 0; i < blocks.length; i++){
+    var w = countWords(blocks[i].text);
+    totalWords += w;
+    totalChars += (blocks[i].text || '').length;
+    if (SPOKEN_TYPES[blocks[i].type]) totalSpoken += w;
+    typeCounts[blocks[i].type] = (typeCounts[blocks[i].type] || 0) + 1;
+  }
+
+  var groups = [];
+  var current = null;
+  for (var j = 0; j < blocks.length; j++){
+    var b = blocks[j];
+    if (b.type === 'HEAD' || b.type === 'SLUG'){
+      if (current) groups.push(current);
+      current = { name: b.text, blocks: [] };
+    } else {
+      if (!current) current = { name:'Intro', blocks: [] };
+      current.blocks.push(b);
+    }
+  }
+  if (current) groups.push(current);
+
+
+  
+  var freq = {};
+  var allText = '';
+  for (var m = 0; m < blocks.length; m++) allText += ' ' + blocks[m].text;
+  var words = allText.toLowerCase().match(/[a-z']{4,}/g) || [];
+  var stop = { 'that':1,'this':1,'with':1,'have':1,'from':1,'they':1,'will':1,'your':1,
+    'what':1,'when':1,'were':1,'them':1,'than':1,'then':1,'into':1,'also':1,'just':1,
+    'more':1,'some':1,'very':1,'been':1,'their':1,'there':1,'here':1,'about':1,
+    'would':1,'could':1,'should':1,'because':1,'which':1,'while':1,'other':1,
+    'after':1,'before':1,'these':1,'those':1,'each':1,'both':1,'only':1,'even':1,
+    'like':1,'make':1,'made':1,'such':1,'much':1,'many':1,'well':1,'back':1 };
+  for (var n = 0; n < words.length; n++){
+    var word = words[n];
+    if (stop[word]) continue;
+    freq[word] = (freq[word] || 0) + 1;
+  }
+  var topWords = [];
+  for (var key in freq){ if (freq[key] > 1) topWords.push({ w:key, c:freq[key] }); }
+  topWords.sort(function(a,b){ return b.c - a.c; });
+  topWords = topWords.slice(0, 18);
+
+  var goal = state.wordGoal || 0;
+  var goalPct = goal ? Math.min(100, Math.round(totalWords / goal * 100)) : 0;
+
+  var html = '';
+  html += '<div class="stats-totals">';
+  html += '<div class="stat-card"><div class="stat-label">Total words</div><div class="stat-value">' + totalWords + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Spoken words</div><div class="stat-value">' + totalSpoken + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Runtime</div><div class="stat-value">' + fmtRuntime(totalSpoken) + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Blocks</div><div class="stat-value">' + totalBlocks + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Characters</div><div class="stat-value">' + totalChars + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Avg word length</div><div class="stat-value">' + (totalWords ? (totalChars/totalWords).toFixed(1) : '0.0') + '</div></div>';
+  if (goal > 0){
+    html += '<div class="stat-card"><div class="stat-label">Goal progress</div><div class="stat-value">' + goalPct + '%</div></div>';
+  }
+  html += '</div>';
+
+
+  if (topWords.length){
+    html += '<div class="stats-section">';
+    html += '<div class="stats-section-title">Frequent words</div>';
+    html += '<div class="word-cloud">';
+    topWords.forEach(function(t){
+      html += '<span class="word-chip">' + esc(t.w) + '<b>×' + t.c + '</b></span>';
+    });
+    html += '</div></div>';
+  }
+
+
+  
+  if (groups.length){
+    groups.forEach(function(g){
+      var gWords = 0, gSpoken = 0, gBlocks = g.blocks.length;
+      for (var k = 0; k < g.blocks.length; k++){
+        var ww = countWords(g.blocks[k].text);
+        gWords += ww;
+        if (SPOKEN_TYPES[g.blocks[k].type]) gSpoken += ww;
+      }
+      var gDur = fmtDuration(Math.round(gSpoken / WPM * 60));
+      html += '<div class="stats-section">';
+      html += '<div class="stats-section-title">' + esc(g.name || 'Untitled') + '</div>';
+      html += '<div class="stats-section-rows">';
+      html += '<div>Blocks<b>' + gBlocks + '</b></div>';
+      html += '<div>Words<b>' + gWords + '</b></div>';
+      html += '<div>Spoken<b>' + gSpoken + '</b></div>';
+      html += '<div>Duration<b>~' + gDur + '</b></div>';
+      html += '</div></div>';
+    });
+  }
+
+  
+  html += '<div class="stats-section">';
+  html += '<div class="stats-section-title">Project info</div>';
+  html += '<div class="stats-section-rows">';
+  html += '<div>Created<b>' + new Date(state.createdAt).toLocaleDateString() + '</b></div>';
+  html += '<div>Modified<b>' + new Date(state.modifiedAt).toLocaleDateString() + '</b></div>';
+  html += '<div>Goal<b>' + (goal || '—') + '</b></div>';
+  html += '<div>Theme<b>' + state.theme + '</b></div>';
+  html += '</div></div>';
+
+  root.innerHTML = html;
+}
+
+  
+function renderNews(){
+  var blocks = parseScript(scriptInput.value);
+  var root = $('newsInner');
+
+  if (!blocks.length){
+    root.innerHTML = '<div class="news-empty">No script yet. Write in Script mode first — every SLUG: line starts a new story.</div>';
+    return;
+  }
+
+  var totalWords = 0, totalSpoken = 0, totalBlocks = 0, totalTRT = 0, storyCount = 0;
+  var rows = [];
+  var seenSlug = false;
+
+  for (var i = 0; i < blocks.length; i++){
+    var b = blocks[i];
+    if (b.type === 'SLUG'){ storyCount++; seenSlug = true; }
+    var isSpoken = !!SPOKEN_TYPES[b.type];
+    var w = countWords(b.text);
+    var secs = isSpoken ? Math.round(w / WPM * 60) : 0;
+    totalWords += w;
+    if (isSpoken) totalSpoken += w;
+    totalBlocks++;
+    totalTRT += secs;
+    rows.push({
+      type: b.type, text: b.text, startLine: b.startLine,
+      words: w, secs: secs, cum: totalTRT
+    });
+  }
+
+  if (!seenSlug){
+    var warn = document.createElement('div');
+    warn.style.cssText = 'background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px';
+    warn.textContent = 'No SLUG: lines yet — the rundown still works, but add SLUG: before each story for proper broadcast structure.';
+    root.innerHTML = '';
+    root.appendChild(warn);
+  } else {
+    root.innerHTML = '';
+  }
+
+  var summary = document.createElement('div');
+  summary.className = 'news-summary';
+  summary.innerHTML =
+    '<div class="news-stat"><span>Stories</span><b>' + storyCount + '</b></div>' +
+    '<div class="news-stat"><span>Blocks</span><b>' + totalBlocks + '</b></div>' +
+    '<div class="news-stat"><span>Words</span><b>' + totalWords + '</b></div>' +
+    '<div class="news-stat"><span>Spoken</span><b>' + totalSpoken + '</b></div>' +
+    '<div class="news-stat"><span>TRT</span><b>' + fmtDuration(Math.round(totalSpoken / WPM * 60)) + '</b></div>';
+  root.appendChild(summary);
+
+  var rundown = document.createElement('div');
+  rundown.className = 'news-rundown';
+
+  var header = document.createElement('div');
+  header.className = 'news-row header';
+  header.innerHTML = '<div class="news-num">#</div><div>Type</div><div>Content</div><div class="news-dur">Dur</div><div class="news-cum">Cum</div>';
+  rundown.appendChild(header);
+
+  for (var r = 0; r < rows.length; r++){
+    var row = rows[r];
+    var t = TYPES[row.type] || { color:'#94a3b8', label: row.type };
+    var rowEl = document.createElement('div');
+    rowEl.className = 'news-row' + (row.type === 'SLUG' ? ' slug' : '');
+    rowEl.setAttribute('data-line', String(row.startLine));
+
+    var num = document.createElement('div');
+    num.className = 'news-num';
+    num.textContent = String(r + 1).padStart(2, '0');
+
+    var typeCell = document.createElement('div');
+    var badge = document.createElement('span');
+    badge.className = 'news-badge';
+    badge.style.color = t.color;
+    badge.textContent = t.label;
+    typeCell.appendChild(badge);
+
+    var textCell = document.createElement('div');
+    textCell.className = 'news-text';
+    textCell.textContent = row.text || '';
+
+    var durCell = document.createElement('div');
+    durCell.className = 'news-dur';
+    durCell.textContent = row.secs ? fmtDuration(row.secs) : '—';
+
+    var cumCell = document.createElement('div');
+    cumCell.className = 'news-cum';
+    cumCell.textContent = fmtDuration(row.cum) === '—' ? '0:00' : fmtDuration(row.cum);
+
+    rowEl.appendChild(num);
+    rowEl.appendChild(typeCell);
+    rowEl.appendChild(textCell);
+    rowEl.appendChild(durCell);
+    rowEl.appendChild(cumCell);
+    rundown.appendChild(rowEl);
+  }
+
+  root.appendChild(rundown);
+}
+
+  
+function renderTele(){
+  var blocks = parseScript(scriptInput.value);
+  var spoken = [];
+  for (var i = 0; i < blocks.length; i++){
+    var t = blocks[i].type;
+    if (t === 'VO' || t === 'CAM' || t === 'ANCHOR' || t === 'REPORTER' || t === 'SOT' || t === 'LIVE' || t === 'HEAD' || t === 'SLUG'){
+      spoken.push(blocks[i]);
+    }
+  }
+  var root = $('teleContent');
+  if (!spoken.length){
+    root.innerHTML = '<div style="color:#9aa1ad;font-size:.55em;font-style:italic">Nothing to read yet. Add VO, CAM, ANCHOR, REPORTER, SOT or LIVE lines in Script mode.</div>';
+    return;
+  }
+  root.innerHTML = '';
+  spoken.forEach(function(b){
+    if (b.type === 'HEAD' || b.type === 'SLUG'){
+      var h = document.createElement('div');
+      h.className = 'tele-head';
+      h.textContent = b.text;
+      root.appendChild(h);
+      return;
+    }
+    var p = document.createElement('div');
+    p.className = 'tele-line t-' + b.type.toLowerCase();
+    var tag = document.createElement('span');
+    tag.className = 'tele-tag';
+    tag.textContent = b.type;
+    p.appendChild(tag);
+    p.appendChild(document.createTextNode(b.text));
+    root.appendChild(p);
+  });
+}
+
+function teleScroll(){
+  if (!teleAnim) return;
+  var el = $('teleScroll');
+  var speed = parseFloat($('teleSpeed').value);
+  el.scrollTop += speed;
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2){
+    teleAnim = false;
+    $('teleStart').textContent = 'Start';
+    return;
+  }
+  teleRaf = requestAnimationFrame(teleScroll);
+}
+  
+var MODE_NAMES = {
+  script:'Script', doc:'Document', outline:'Outline', shots:'Shots',
+  news:'News', tele:'Teleprompter', stats:'Stats'
+};
+function applyMode(mode, initial){
+  state.mode = mode;
+  for (var k in views){ if (views[k]) views[k].hidden = (k !== mode); }
+  var navBtns = document.querySelectorAll('#modeNav button');
+  for (var i = 0; i < navBtns.length; i++){
+    navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-mode') === mode);
+  }
+  $('statMode').textContent = MODE_NAMES[mode] || 'Script';
+  if (!initial){
+    if (mode === 'doc'){ try{ docEditor.focus(); }catch(e){} }
+    if (mode === 'outline') renderOutline();
+    if (mode === 'shots') renderShots();
+    if (mode === 'news') renderNews();
+    if (mode === 'tele') renderTele();
+    if (mode === 'stats') renderStats();
+  }
+  updateStats();
+}
+
+function applyTheme(){
+  var dark = state.theme === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  var bg = dark ? '#0b0d10' : '#eef0f3';
+  var paper = dark ? '#14171c' : '#ffffff';
+  var text = dark ? '#e7eaf0' : '#16181d';
+  var border = dark ? '#242a33' : '#d8dde4';
+  var hover = dark ? '#1a1f26' : '#f1f3f6';
+
+  document.documentElement.style.background = bg;
+  document.body.style.background = bg;
+  document.body.style.color = text;
+
+  function styleGroup(sel, attrs){
+    var nodes = document.querySelectorAll(sel);
+    for (var i = 0; i < nodes.length; i++){
+      for (var a in attrs) nodes[i].style[a] = attrs[a];
+    }
+  }
+  styleGroup('.topbar,.statusbar,.sidebar,.toolbar,.pane-label,.sb-head,.search-bar,.cmd-panel',
+    { background: paper, color: text, borderColor: border });
+  styleGroup('.pane-body,#scriptInput,.doc-wrap,#teleScroll,#docEditor,.stat-card,.stats-section,.shot-card,.outline-item,.focus-exit,.news-rundown,.news-stat,.cmd-panel',
+    { background: paper, color: text, borderColor: border });
+  styleGroup('#previewPane', { background: bg });
+  styleGroup('.pb', { background: paper, borderColor: border });
+  styleGroup('.btn,.tool,.tag-btn,.field select,.search-bar input,.case-toggle,.goal-row input',
+    { background: paper, color: text, borderColor: border });
+  styleGroup('.shot-tag,.news-badge,.word-chip', { background: hover });
+  styleGroup('.news-row.slug', { background: dark ? '#2a1215' : '#fff5f5' });
+  styleGroup('.pb[data-type="SLUG"]', { background: dark ? '#2a1215' : '#fff5f5', borderColor: dark ? '#7f1d1d' : '#fca5a5' });
+
+  $('themeBtn').textContent = dark ? 'Light' : 'Dark';
+}
+
+function updateStats(){
+  clearTimeout(statsTimer);
+  statsTimer = setTimeout(function(){
+    var words = 0, spoken = 0, blocks = 0;
+    if (state.mode === 'doc'){
+      words = countWords(docEditor.textContent);
+      spoken = words;
+      blocks = parseScript(scriptInput.value).length;
+    } else {
+      var parsed = parseScript(scriptInput.value);
+      blocks = parsed.length;
+      for (var i = 0; i < parsed.length; i++){
+        var w = countWords(parsed[i].text);
+        words += w;
+        if (SPOKEN_TYPES[parsed[i].type]) spoken += w;
+      }
+    }
+    $('statWords').textContent = words;
+    $('statSpoken').textContent = spoken;
+    $('statRuntime').textContent = fmtRuntime(spoken);
+    $('statBlocks').textContent = blocks;
+
+
+    
+    var gp = $('goalProgress');
+    if (state.wordGoal && state.wordGoal > 0){
+      var pct = Math.min(100, Math.round(words / state.wordGoal * 100));
+      gp.innerHTML = ' <span class="goal-bar"><span class="goal-fill' + (pct >= 100 ? ' done' : '') + '" style="width:' + pct + '%"></span></span>';
+    } else {
+      gp.innerHTML = '';
+    }
+
+    renderOutlineSide();
+  }, 100);
+}
+
+  
+function restoreDocSel(){
+  try{ docEditor.focus(); }catch(e){}
+  if (savedRange){
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(savedRange);
+  }
+}
+function syncDoc(){
+  state.doc = docEditor.innerHTML;
+  updateStats();
+  save();
+}
+
+  
+function closeMenu(){
+  if (currentMenu){ currentMenu.remove(); currentMenu = null; }
+  document.removeEventListener('mousedown', onDocDown, true);
+}
+function onDocDown(e){
+  if (currentMenu && !currentMenu.contains(e.target)) closeMenu();
+}
+function openMenu(anchor, items, onPick){
+  closeMenu();
+  var m = document.createElement('div');
+  m.className = 'menu';
+  items.forEach(function(it){
+    var b = document.createElement('button');
+    b.innerHTML = '<strong>' + esc(it.label) + '</strong><small>' + esc(it.sub || '') + '</small>';
+    b.addEventListener('click', function(){ closeMenu(); onPick(it); });
+    m.appendChild(b);
+  });
+  document.body.appendChild(m);
+  var r = anchor.getBoundingClientRect();
+  m.style.position = 'fixed';
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+  var top = r.bottom + 6;
+  if (top + m.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - m.offsetHeight - 6);
+  m.style.top = top + 'px';
+  currentMenu = m;
+  setTimeout(function(){ document.addEventListener('mousedown', onDocDown, true); }, 0);
+}
+
+  
+function buildCommands(){
+  var cmds = [];
+  var modeOrder = ['script','doc','outline','shots','news','tele','stats'];
+  for (var i = 0; i < modeOrder.length; i++){
+    (function(m){
+      cmds.push({ label:'Go to ' + MODE_NAMES[m], sub:'Mode', run: function(){ applyMode(m); save(); } });
+    })(modeOrder[i]);
+  }
+  cmds.push({ label:'Open templates', sub:'Action', run: function(){ $('templateBtn').click(); } });
+  cmds.push({ label:'Open snippets', sub:'Action', run: function(){ $('snippetsBtn').click(); } });
+  cmds.push({ label:'Find & replace', sub:'Action', run: function(){ $('searchToggleBtn').click(); } });
+  cmds.push({ label:'Cleanup script', sub:'Action', run: cleanupScript });
+  cmds.push({ label:'Focus mode', sub:'Action', run: toggleFocus });
+  cmds.push({ label:'Toggle notes sidebar', sub:'Action', run: function(){ $('notesBtn').click(); } });
+  cmds.push({ label:'Toggle dark mode', sub:'Action', run: function(){ $('themeBtn').click(); } });
+  cmds.push({ label:'Export project', sub:'Action', run: function(){ $('exportBtn').click(); } });
+  cmds.push({ label:'Clear script', sub:'Action', run: function(){ $('clearBtn').click(); } });
+  cmds.push({ label:'Send script to document', sub:'Action', run: function(){ $('toDocBtn').click(); } });
+
+  var tagKeys = Object.keys(TYPES);
+  for (var j = 0; j < tagKeys.length; j++){
+    (function(k){
+      cmds.push({ label:'Tag line as ' + TYPES[k].label, sub:'Tag', run: function(){ applyTagToLine(k); } });
+    })(tagKeys[j]);
+  }
+  return cmds;
+}
+
+function openCmdPalette(){
+  cmdCommands = buildCommands();
+  $('cmdPalette').hidden = false;
+  $('cmdInput').value = '';
+  cmdActive = -1;
+  filterCommands();
+  setTimeout(function(){ $('cmdInput').focus(); }, 20);
+}
+
+function closeCmdPalette(){
+  $('cmdPalette').hidden = true;
+}
+
+function filterCommands(){
+  var q = $('cmdInput').value.toLowerCase().trim();
+  var list = $('cmdList');
+  var filtered = [];
+  for (var i = 0; i < cmdCommands.length; i++){
+    var c = cmdCommands[i];
+    if (!q || c.label.toLowerCase().indexOf(q) !== -1 || c.sub.toLowerCase().indexOf(q) !== -1){
+      filtered.push({ cmd: c, idx: i });
+    }
+  }
+  if (!filtered.length){
+    list.innerHTML = '<div class="cmd-empty">No matching command</div>';
+    cmdActive = -1;
+    return;
+  }
+  if (cmdActive < 0 || cmdActive >= filtered.length) cmdActive = 0;
+  var html = '';
+  for (var k = 0; k < filtered.length; k++){
+    var f = filtered[k];
+    var active = (k === cmdActive) ? ' active' : '';
+    html += '<div class="cmd-item' + active + '" data-idx="' + f.idx + '">' +
+            '<span class="cmd-label">' + esc(f.cmd.label) + '</span>' +
+            '<span class="cmd-sub">' + esc(f.cmd.sub) + '</span>' +
+            '</div>';
+  }
+  list.innerHTML = html;
+  list.setAttribute('data-filtered', JSON.stringify(filtered.map(function(f){ return f.idx; })));
+}
+
+function handleCmdKey(e){
+  var list = $('cmdList');
+  var filteredIdx = JSON.parse(list.getAttribute('data-filtered') || '[]');
+  if (e.key === 'ArrowDown'){
+    e.preventDefault();
+    if (filteredIdx.length){ cmdActive = (cmdActive + 1) % filteredIdx.length; filterCommands(); }
+  } else if (e.key === 'ArrowUp'){
+    e.preventDefault();
+    if (filteredIdx.length){ cmdActive = (cmdActive - 1 + filteredIdx.length) % filteredIdx.length; filterCommands(); }
+  } else if (e.key === 'Enter'){
+    e.preventDefault();
+    if (filteredIdx.length && cmdActive >= 0 && cmdActive < filteredIdx.length){
+      runCommand(filteredIdx[cmdActive]);
+    }
+  } else if (e.key === 'Escape'){
+    closeCmdPalette();
+  }
+}
+
+function runCommand(idx){
+  if (idx < 0 || idx >= cmdCommands.length) return;
+  closeCmdPalette();
+  setTimeout(function(){ cmdCommands[idx].run(); }, 20);
+}
+  
+function toMarkdown(){
+  var lines = ['# ' + (state.title || 'Untitled Video'), ''];
+  parseScript(scriptInput.value).forEach(function(b){
+    if (!b.text.trim()) return;
+    if (b.type === 'HEAD' || b.type === 'SLUG'){ lines.push('', '## ' + b.text, ''); return; }
+    if (b.type === 'NOTE'){ lines.push('> **NOTE:** ' + b.text, ''); return; }
+    lines.push('**' + b.type + '** ' + b.text, '');
+  });
+  if (state.doc && state.doc.trim()) lines.push('', '---', '', '## Document', '', docEditor.textContent || '');
+  if (state.notes && state.notes.trim()) lines.push('', '---', '', '## Project notes', '', state.notes);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+function toPlain(){
+  var lines = [state.title || 'Untitled Video', ''];
+  parseScript(scriptInput.value).forEach(function(b){
+    if (!b.text.trim()) return;
+    if (b.type === 'HEAD' || b.type === 'SLUG'){ lines.push('', b.text.toUpperCase(), ''); return; }
+    lines.push(b.type + ': ' + b.text, '');
+  });
+  return lines.join('\n');
+}
+
+function exportText(content, ext, mime){
+  var blob = new Blob([content], { type: mime + ';charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = (state.title || 'script').replace(/[^\w\-. ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.' + ext;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+
+function exportBackup(){ exportText(JSON.stringify(state, null, 2), 'json', 'application/json'); }
+
+function importBackup(){
+  var inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.addEventListener('change', function(){
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try {
+        var p = JSON.parse(r.result);
+        if (!p || typeof p !== 'object') throw new Error('Invalid');
+        for (var k in state){ if (p.hasOwnProperty(k)) state[k] = p[k]; }
+        $('titleInput').value = state.title;
+        $('notesArea').value = state.notes || '';
+        $('goalInput').value = state.wordGoal || '';
+        scriptInput.value = state.script || '';
+        docEditor.innerHTML = state.doc || '';
+        sidebar.hidden = !state.showSidebar;
+        $('notesBtn').classList.toggle('on', state.showSidebar);
+        $('teleSpeed').value = state.teleSpeed;
+        $('teleFont').value = state.teleFont;
+        $('teleContent').style.fontSize = state.teleFont + 'px';
+        $('fontSelect').value = state.font;
+        $('sizeSelect').value = state.fontSize;
+        $('lhSelect').value = state.lineHeight;
+        applyTheme(); applyTypography();
+        applyMode(state.mode || 'script', true);
+        renderPreview(); updateStats(); save();
+      } catch (err){ alert('Could not read that file.'); }
+    };
+    r.readAsText(f);
+  });
+  inp.click();
+}
+
+function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      function(){ flashSave('Copied'); },
+      function(){ fallbackCopy(text); }
+    );
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); flashSave('Copied'); } catch(e){}
+  ta.remove();
+}
+function flashSave(msg){
+  var el = $('saveText');
+  if (!el) return;
+  var prev = el.textContent;
+  el.textContent = msg;
+  setTimeout(function(){ el.textContent = prev; }, 1400);
+}
+
+  init();
+} catch (err){
+  var banner = document.getElementById('errorBanner');
+  if (banner){
+    banner.style.display = 'block';
+    banner.textContent = 'Init failed: ' + (err && err.message ? err.message : err) + '\n' + (err && err.stack ? err.stack : '');
+  }
+  console.error('Init failed:', err);
+}
+
+})();
+</script>
+</body>
+</html>
