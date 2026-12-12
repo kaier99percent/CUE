@@ -83,11 +83,14 @@ button{cursor:pointer}
 }
 .brand{
   font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.18em;
-  color:var(--text);flex:none;white-space:nowrap;
+  color:var(--text);flex:none;white-space:nowrap;display:flex;align-items:center;gap:8px;
+}
+.brand img{
+  width:30px;height:30px;object-fit:contain;display:block;
 }
 .brand span{
   color:var(--muted);font-weight:500;letter-spacing:.14em;
-  font-size:10px;margin-left:6px;vertical-align:middle;
+  font-size:10px;
 }
 .title-input{
   border:1px solid transparent;background:transparent;
@@ -427,7 +430,7 @@ body.focus .focus-exit{display:block}
 <button class="focus-exit" id="focusExit">Exit focus (Esc)</button>
 
 <header class="topbar">
-  <div class="brand">CUE<span>STUDIO</span></div>
+  <div class="brand"><img src="CUE.png" alt="CUE logo"><span>STUDIO</span></div>
   <input id="titleInput" class="title-input" value="Untitled" placeholder="Project title">
   <nav class="modes" id="modeNav">
     <button data-mode="script" class="active">Script</button>
